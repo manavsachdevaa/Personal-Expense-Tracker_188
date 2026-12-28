@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agile Scrum Board - Personal Expense Tracker</title>
+<style>
+  :root{--ink:#14242B;--mut:#4C5F68;--line:#DCE5E3;--paper:#F1F5F4;--brand:#0E5E56;--gold:#F2B230;--todo:#E6ECF4;--prog:#FFF0CF;--test:#EBE3F7;--done:#DDF1E6}
+  *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.45}
+  header{background:#0F2A2D;color:#fff;padding:22px clamp(16px,4vw,48px)} header h1{margin:0;font-size:26px} header p{margin:4px 0 0;color:#B6CBC8}
+  main{max-width:1280px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 60px;display:grid;gap:22px}
+  section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px} h2{margin:0 0 12px;font-size:18px}
+  table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #EAF0EE;vertical-align:top} th{color:var(--mut);font-size:13px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#EAF0EE} .High{background:#FCE7E3;color:#A93222}.Medium{background:#FFF3D4;color:#7A5200}.Low{background:#E1F4EA;color:#1B6B47}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  button,select,input,textarea{font:inherit} button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600} button:hover{border-color:var(--brand);color:var(--brand)}
+  button.primary{background:var(--brand);color:#fff;border-color:var(--brand)} button.primary:hover{color:#fff;background:#0A4741}
+  input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px} .col{border-radius:14px;padding:12px;min-height:240px} .col h3{margin:2px 4px 10px;font-size:15px;display:flex;justify-content:space-between}
+  .col[data-s="To Do"]{background:var(--todo)}.col[data-s="In Progress"]{background:var(--prog)}.col[data-s="Testing"]{background:var(--test)}.col[data-s="Done"]{background:var(--done)}
+  .col.over{outline:3px dashed var(--brand)} .card{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:9px;box-shadow:0 1px 3px rgba(0,0,0,.1);cursor:grab}
+  .card b{display:block;font-size:14px}.card small{color:var(--mut)}.card .acts{display:flex;gap:4px;margin-top:6px}.card .acts button{padding:2px 8px;font-size:12px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px}.stat{background:var(--paper);border-radius:12px;padding:12px}.stat b{font-size:26px;display:block}
+  .bar{height:12px;border-radius:99px;background:#EAF0EE;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
+  textarea{width:100%;min-height:64px} .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .add{display:flex;gap:8px;flex-wrap:wrap}.add input[type=text]{flex:1;min-width:200px}
+  @media(max-width:900px){.board{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}} @media(max-width:560px){.board{grid-template-columns:1fr}}
+  @media print{.toolbar,.add,.acts{display:none!important}body{background:#fff}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>Agile Scrum Board</h1><p>Project: Personal Expense Tracker (Kharcha) &middot; KIET Deemed To Be University &middot; Software Engineering &middot; Practical 13</p></header>
+<main>
+  <section><h2>1. Team details</h2>
+    <table><thead><tr><th>Team member</th><th>Role</th><th>Responsibility</th></tr></thead><tbody id="team"></tbody></table></section>
+
+  <section><h2>2. Product backlog</h2>
+    <table><thead><tr><th>Backlog ID</th><th>User story</th><th>Priority</th><th>Story points</th><th>SRS reference</th></tr></thead><tbody id="backlog"></tbody></table></section>
+
+  <section><h2>3. Sprint planning</h2>
+    <table><thead><tr><th>Sprint</th><th>Duration</th><th>Sprint goal</th><th>Selected backlog items</th><th>Points</th></tr></thead><tbody id="sprints"></tbody></table></section>
+
+  <section><h2>4. Scrum board</h2>
+    <div class="toolbar"><label>Sprint: <select id="sprintSel"><option value="1">Sprint 1</option><option value="2">Sprint 2</option></select></label>
+      <button onclick="window.print()">Print / Save as PDF</button><button id="reset">Reset demo data</button></div>
+    <div class="add"><input type="text" id="newTitle" placeholder="New task, e.g. Write unit tests for login"><select id="newWho"></select><button class="primary" id="addBtn">Add task</button></div>
+    <p style="color:var(--mut);font-size:13px;margin:10px 0">Drag a card to another column, or use the arrow buttons. Everything is saved in your browser.</p>
+    <div class="board" id="board"></div></section>
+
+  <section><h2>5. Sprint backlog</h2>
+    <table><thead><tr><th>Task ID</th><th>Task description</th><th>Assigned to</th><th>Status</th></tr></thead><tbody id="tasks"></tbody></table></section>
+
+  <section><h2>6. Sprint review</h2>
+    <div class="stats" id="stats"></div><div class="bar" aria-label="Sprint progress"><i id="prog"></i></div>
+    <div class="two" style="margin-top:14px"><div><b>Challenges identified</b><textarea id="challenges"></textarea></div><div><b>Further improvements</b><textarea id="improve"></textarea></div></div></section>
+</main>
+<script>
+const TEAM=[["Manav Sachdeva","Product Owner","Requirements and prioritization"],["Manish Sharma","Scrum Master","Sprint coordination"],["Manu Sangwan","Developer","Module development"],["Manvendra Singh","Developer","Testing and documentation"]];
+const BACKLOG=[
+ ["PB01","As a user, I want to register and log in securely so that my financial data stays private.","High",5,"4.1"],
+ ["PB02","As a user, I want to log out so that my session ends securely.","Medium",2,"4.1"],
+ ["PB03","As a user, I want to add, edit and delete income and expenses so that I can keep my records accurate.","High",8,"4.2"],
+ ["PB04","As a user, I want default and custom categories so that I can group my spending.","Medium",3,"4.3"],
+ ["PB05","As a user, I want to set monthly budgets and get alerts at 80% and 100% so that I avoid overspending.","High",5,"4.4"],
+ ["PB06","As a user, I want to filter and sort my transactions so that I can find them quickly.","Medium",3,"4.2"],
+ ["PB07","As a user, I want pie and bar charts so that I can see where my money goes.","Medium",5,"4.5"],
+ ["PB08","As a user, I want to export my data as CSV or PDF so that I can keep offline records.","Low",3,"4.6"]];
+const SPRINTS=[["Sprint 1","1 week","User authentication and core expense tracking",["PB01","PB02","PB03","PB04"]],["Sprint 2","1 week","Budgets, reports and export",["PB05","PB06","PB07","PB08"]]];
+const NAMES=["Student 1 - Manav","Student 2 - Manish","Student 3 - Manu","Student 4 - Manvendra"];
+const COLS=["To Do","In Progress","Testing","Done"];
+const DEMO=[
+ {id:"T01",t:"Review login code and SRS 4.1",who:0,s:"Done",sp:1},{id:"T02",t:"Build registration and login API",who:2,s:"Done",sp:1},
+ {id:"T03",t:"Design login and register screens",who:2,s:"Testing",sp:1},{id:"T04",t:"Write unit tests for login module",who:3,s:"In Progress",sp:1},
+ {id:"T05",t:"Add / edit / delete transactions",who:2,s:"In Progress",sp:1},{id:"T06",t:"Create default categories",who:2,s:"Done",sp:1},
+ {id:"T07",t:"Perform integration testing",who:1,s:"To Do",sp:1},{id:"T08",t:"Update documentation",who:3,s:"To Do",sp:1},
+ {id:"T09",t:"Budget limits and 80% / 100% alerts",who:2,s:"To Do",sp:2},{id:"T10",t:"Pie and bar charts for reports",who:2,s:"To Do",sp:2},
+ {id:"T11",t:"CSV and PDF export",who:3,s:"To Do",sp:2},{id:"T12",t:"Load and stress testing",who:1,s:"To Do",sp:2},{id:"T13",t:"Regression testing",who:3,s:"To Do",sp:2}];
+const KEY="kharcha-scrum-v1";
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S) S={tasks:structuredClone(DEMO),sprint:1,notes:{1:{c:"Input validation errors on the login form",i:"Bug fixing and additional testing"},2:{c:"",i:""}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pts=ids=>BACKLOG.filter(b=>ids.includes(b[0])).reduce((a,b)=>a+b[3],0);
+$("#team").innerHTML=TEAM.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+$("#backlog").innerHTML=BACKLOG.map(b=>`<tr><td>${b[0]}</td><td>${esc(b[1])}</td><td><span class="pill ${b[2]}">${b[2]}</span></td><td>${b[3]}</td><td>SRS ${b[4]}</td></tr>`).join("");
+$("#sprints").innerHTML=SPRINTS.map(s=>`<tr><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3].join(", ")}</td><td>${pts(s[3])}</td></tr>`).join("");
+$("#newWho").innerHTML=NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join("");
+$("#sprintSel").value=S.sprint;
+function render(){
+  const list=S.tasks.filter(t=>t.sp===S.sprint);
+  $("#board").innerHTML=COLS.map(c=>`<div class="col" data-s="${c}"><h3>${c}<span>${list.filter(t=>t.s===c).length}</span></h3>${list.filter(t=>t.s===c).map(t=>`
+    <div class="card" draggable="true" data-id="${t.id}"><b>${esc(t.t)}</b><small>${t.id} &middot; ${NAMES[t.who]}</small>
+    <div class="acts"><button data-mv="-1" aria-label="Move left">&larr;</button><button data-mv="1" aria-label="Move right">&rarr;</button><button data-del aria-label="Delete">&times;</button></div></div>`).join("")}</div>`).join("");
+  $("#tasks").innerHTML=list.map(t=>`<tr><td>${t.id}</td><td>${esc(t.t)}</td><td>${NAMES[t.who]}</td><td>${t.s}</td></tr>`).join("");
+  const n=k=>list.filter(t=>t.s===k).length, done=n("Done");
+  $("#stats").innerHTML=[["Total tasks",list.length],["Completed tasks",done],["In-progress tasks",n("In Progress")],["In testing",n("Testing")],["Pending tasks",n("To Do")]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
+  $("#prog").style.width=(list.length?done/list.length*100:0)+"%";
+  $("#challenges").value=S.notes[S.sprint].c; $("#improve").value=S.notes[S.sprint].i;
+}
+$("#board").addEventListener("dragstart",e=>{const c=e.target.closest(".card");if(c)e.dataTransfer.setData("text/plain",c.dataset.id)});
+$("#board").addEventListener("dragover",e=>{const c=e.target.closest(".col");if(c){e.preventDefault();c.classList.add("over")}});
+$("#board").addEventListener("dragleave",e=>e.target.closest(".col")?.classList.remove("over"));
+$("#board").addEventListener("drop",e=>{const c=e.target.closest(".col");if(!c)return;e.preventDefault();const t=S.tasks.find(x=>x.id===e.dataTransfer.getData("text/plain"));if(t){t.s=c.dataset.s;save();render()}});
+$("#board").addEventListener("click",e=>{const card=e.target.closest(".card");if(!card)return;const t=S.tasks.find(x=>x.id===card.dataset.id);
+  if(e.target.dataset.mv){t.s=COLS[Math.min(3,Math.max(0,COLS.indexOf(t.s)+Number(e.target.dataset.mv)))]}
+  else if("del" in e.target.dataset){S.tasks=S.tasks.filter(x=>x!==t)} else return; save();render()});
+$("#addBtn").addEventListener("click",()=>{const v=$("#newTitle").value.trim();if(!v)return;const id="T"+String(S.tasks.length+1).padStart(2,"0");
+  S.tasks.push({id,t:v,who:Number($("#newWho").value),s:"To Do",sp:S.sprint});$("#newTitle").value="";save();render()});
+$("#sprintSel").addEventListener("change",e=>{S.sprint=Number(e.target.value);save();render()});
+$("#challenges").addEventListener("input",e=>{S.notes[S.sprint].c=e.target.value;save()});
+$("#improve").addEventListener("input",e=>{S.notes[S.sprint].i=e.target.value;save()});
+$("#reset").addEventListener("click",()=>{if(confirm("Reset the board to the demo data?")){localStorage.removeItem(KEY);location.reload()}});
+render();
+</script>
+</body>
+</html>
